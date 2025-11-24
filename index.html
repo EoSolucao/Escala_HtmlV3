@@ -1,0 +1,1679 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema de Escala de Trabalho</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    :root {
+      --primary: #6366f1;
+      --secondary: #ec4899;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --info: #06b6d4;
+      --dark: #1e293b;
+      --gray: #64748b;
+    }
+    
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+      min-height: 100vh;
+    }
+
+    .header {
+      background: rgba(30, 41, 59, 0.95);
+      backdrop-filter: blur(20px);
+      padding: 20px 40px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-content {
+      max-width: 1900px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .header-title h1 {
+      color: #ffffff;
+      font-size: 1.8rem;
+      font-weight: 700;
+    }
+
+    .header-nav {
+      display: flex;
+      gap: 12px;
+    }
+
+    .nav-btn {
+      padding: 12px 28px;
+      border: 2px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.1);
+      color: white;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.3s;
+    }
+
+    .nav-btn:hover {
+      background: rgba(255,255,255,0.2);
+      transform: translateY(-2px);
+    }
+
+    .nav-btn.active {
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      border-color: transparent;
+    }
+
+    .container {
+      max-width: 1900px;
+      margin: 0 auto;
+      padding: 30px;
+    }
+
+    .view { display: none; }
+    .view.active { display: block; animation: fadeIn 0.5s; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.95);
+      padding: 30px;
+      border-radius: 20px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+      margin-bottom: 30px;
+    }
+
+    .card h2 {
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 25px;
+      font-size: 1.6rem;
+      font-weight: 700;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 24px;
+      margin-bottom: 30px;
+    }
+
+    .stat-card {
+      background: rgba(255, 255, 255, 0.95);
+      padding: 30px;
+      border-radius: 20px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: all 0.4s;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+    }
+
+    .stat-info h3 {
+      font-size: 0.8em;
+      color: var(--gray);
+      margin-bottom: 10px;
+      text-transform: uppercase;
+    }
+
+    .stat-info .number {
+      font-size: 3em;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .stat-icon {
+      font-size: 4em;
+      opacity: 0.15;
+    }
+
+    .button-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+    }
+
+    .btn {
+      padding: 16px 24px;
+      border: none;
+      border-radius: 14px;
+      font-size: 0.95em;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      color: white;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+    }
+
+    .btn:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+    }
+
+    .btn-primary { background: linear-gradient(135deg, #6366f1, #8b5cf6); }
+    .btn-success { background: linear-gradient(135deg, #10b981, #059669); }
+    .btn-danger { background: linear-gradient(135deg, #ef4444, #dc2626); }
+    .btn-warning { background: linear-gradient(135deg, #f59e0b, #d97706); }
+    .btn-info { background: linear-gradient(135deg, #06b6d4, #0891b2); }
+
+    .add-row-btn {
+      margin-top: 10px;
+      padding: 8px 16px;
+      background: var(--success);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .file-upload {
+      border: 3px dashed rgba(99, 102, 241, 0.3);
+      border-radius: 16px;
+      padding: 40px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s;
+      background: rgba(99, 102, 241, 0.05);
+    }
+
+    .file-upload:hover {
+      border-color: var(--primary);
+      background: rgba(99, 102, 241, 0.1);
+    }
+
+    .file-upload input { display: none; }
+
+    .filters-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .filter-group label {
+      display: block;
+      font-size: 0.85em;
+      color: var(--gray);
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .filter-group input, .filter-group select {
+      width: 100%;
+      padding: 12px 16px;
+      border: 2px solid rgba(99, 102, 241, 0.2);
+      border-radius: 12px;
+      font-size: 0.9em;
+      background: white;
+    }
+
+    .table-wrapper {
+      width: 100%;
+      height: calc(100vh - 500px);
+      min-height: 400px;
+      overflow: auto;
+      border-radius: 16px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+      background: white;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85em;
+      background: white;
+    }
+
+    thead {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    thead th {
+      padding: 16px 8px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 0.8em;
+    }
+
+    tbody tr:nth-child(even) { background: rgba(99, 102, 241, 0.02); }
+    tbody tr:hover { background: linear-gradient(90deg, rgba(99, 102, 241, 0.08), rgba(236, 72, 153, 0.08)); }
+
+    tbody td {
+      padding: 12px 8px;
+      text-align: center;
+      border-bottom: 1px solid rgba(0,0,0,0.05);
+    }
+
+    .config-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+    }
+
+    .config-table th {
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: white;
+      padding: 12px;
+      text-align: left;
+      font-weight: 600;
+    }
+
+    .config-table td {
+      padding: 12px;
+      border-bottom: 1px solid rgba(0,0,0,0.1);
+    }
+
+    .config-table input {
+      width: 100%;
+      padding: 8px 12px;
+      border: 2px solid rgba(99, 102, 241, 0.2);
+      border-radius: 8px;
+    }
+
+    .action-icon {
+      cursor: pointer;
+      font-size: 1.2em;
+      padding: 5px;
+    }
+
+    .icon-delete { color: var(--danger); }
+
+    .day-weekend { background: linear-gradient(135deg, #4ade80, #86efac) !important; }
+    .folga { color: var(--danger); font-weight: 800; font-size: 1.2em; }
+    .bh { color: var(--info); font-weight: 800; font-size: 1.2em; }
+    .ferias { background: linear-gradient(135deg, #fef3c7, #fde68a) !important; color: var(--warning); font-weight: 800; }
+    .total-row { background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(5, 150, 105, 0.1)) !important; font-weight: 700; }
+    
+    .col-total { background: rgba(220, 252, 231, 0.5) !important; font-weight: 800; }
+    .col-total-f { background: rgba(254, 202, 202, 0.5) !important; }
+    .col-total-bh { background: rgba(207, 250, 254, 0.5) !important; }
+
+    .log-container {
+      background: linear-gradient(135deg, #1e293b, #334155);
+      color: #fff;
+      padding: 20px;
+      border-radius: 16px;
+      max-height: 350px;
+      overflow-y: auto;
+      font-family: monospace;
+      font-size: 0.85em;
+    }
+
+    .log-entry {
+      margin-bottom: 10px;
+      padding: 10px 12px;
+      border-left: 4px solid;
+      border-radius: 0 8px 8px 0;
+      background: rgba(255,255,255,0.05);
+    }
+
+    .log-entry.success { border-left-color: var(--success); color: #6ee7b7; }
+    .log-entry.error { border-left-color: var(--danger); color: #fca5a5; }
+    .log-entry.info { border-left-color: var(--info); color: #67e8f9; }
+    .log-entry.warning { border-left-color: var(--warning); color: #fcd34d; }
+
+    .loading {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.8);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .loading.active { display: flex; }
+
+    .loading-content {
+      background: rgba(255,255,255,0.95);
+      padding: 50px;
+      border-radius: 24px;
+      text-align: center;
+    }
+
+    .spinner {
+      width: 70px;
+      height: 70px;
+      margin: 0 auto 25px;
+      border: 6px solid transparent;
+      border-top-color: var(--primary);
+      border-right-color: var(--secondary);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .legenda-container {
+      display: flex;
+      gap: 40px;
+      padding: 20px 30px;
+      background: rgba(255,255,255,0.98);
+      border-radius: 12px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+      border: 2px solid rgba(99, 102, 241, 0.2);
+    }
+
+    .legenda-item {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      font-weight: 600;
+      font-size: 1rem;
+    }
+
+    .legenda-box {
+      width: 55px;
+      height: 55px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 1.4em;
+      border: 2px solid rgba(0,0,0,0.15);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    .legenda-f { color: var(--danger); background: #fff; }
+    .legenda-fe { background: linear-gradient(135deg, #fef3c7, #fde68a); color: var(--warning); }
+    .legenda-bh { color: var(--info); background: #fff; }
+    .legenda-alerta { color: var(--danger); background: #fff; font-size: 1.2em; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="header-content">
+      <div class="header-title">
+        <h1>📊 Sistema de Escala de Trabalho</h1>
+      </div>
+      <div class="header-nav">
+        <button class="nav-btn active" onclick="showView('config')">⚙️ Configurações</button>
+        <button class="nav-btn" onclick="showView('dashboard')">🏠 Dashboard</button>
+        <button class="nav-btn" onclick="showView('escala')">📊 Escala</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- CONFIG -->
+    <div id="config" class="view active">
+      <div class="card">
+        <h2>⚙️ Configurações de Folgas por Escala</h2>
+        <table class="config-table">
+          <thead>
+            <tr>
+              <th>Escala</th>
+              <th>Qtd. Folgas</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="configEscalaBody"></tbody>
+        </table>
+        <button class="add-row-btn" onclick="adicionarLinhaEscala()">➕ Adicionar</button>
+      </div>
+
+      <div class="card">
+        <h2>👥 Funcionários Desejados por Horário</h2>
+        <table class="config-table">
+          <thead>
+            <tr>
+              <th>Horário</th>
+              <th>Desejado</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="configHorarioBody"></tbody>
+        </table>
+        <button class="add-row-btn" onclick="adicionarLinhaHorario()">➕ Adicionar</button>
+      </div>
+
+      <div class="card">
+        <h2>📅 Período</h2>
+        <div class="filters-grid">
+          <div class="filter-group">
+            <label>Início</label>
+            <input type="date" id="configDataInicio" value="2024-09-15">
+          </div>
+          <div class="filter-group">
+            <label>Fim</label>
+            <input type="date" id="configDataFim" value="2024-10-14">
+          </div>
+        </div>
+      </div>
+
+      <div class="button-grid">
+        <button class="btn btn-success" onclick="salvarConfiguracoes()">💾 Salvar</button>
+      </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="dashboard" class="view">
+      <div class="card">
+        <h2>📁 Carregar Excel</h2>
+        <div class="file-upload" onclick="document.getElementById('fileInput').click()">
+          <input type="file" id="fileInput" accept=".xlsx,.xls">
+          <div style="font-size: 3em;">📂</div>
+          <h3 style="color: var(--gray);">Clique para carregar</h3>
+          <p id="fileName" style="margin-top: 15px; color: var(--success); font-weight: 600;"></p>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-info">
+            <h3>Pessoas em Férias</h3>
+            <div class="number" id="totalPessoasFerias">0</div>
+          </div>
+          <div class="stat-icon">🏖️</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-info">
+            <h3>Total de Folgas Lançadas</h3>
+            <div class="number" id="totalFolgasMes">0</div>
+          </div>
+          <div class="stat-icon">📅</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-info">
+            <h3>Pessoas com BH</h3>
+            <div class="number" id="totalPessoasBH">0</div>
+          </div>
+          <div class="stat-icon">⏰</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-info">
+            <h3>Total Funcionários</h3>
+            <div class="number" id="totalFunc">0</div>
+          </div>
+          <div class="stat-icon">👥</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>⚡ Ações</h2>
+        <div class="button-grid">
+          <button class="btn btn-warning" onclick="lancarFerias()">🏖️ Férias</button>
+          <button class="btn btn-primary" onclick="lancarFolgas()">📅 Folgas</button>
+          <button class="btn btn-info" onclick="lancarBH()">⏰ BH</button>
+          <button class="btn btn-success" onclick="executarTudo()">⚡ Executar Tudo</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>📋 Log</h2>
+        <div class="log-container" id="logContainer">
+          <div class="log-entry info">🚀 Sistema iniciado</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ESCALA -->
+    <div id="escala" class="view">
+      <div class="card">
+        <h2>🔍 Filtros</h2>
+        <div class="filters-grid">
+          <div class="filter-group">
+            <label>Matrícula</label>
+            <input type="text" id="filtroMatricula" placeholder="Digite a matrícula" oninput="renderTabela()">
+          </div>
+          <div class="filter-group">
+            <label>Nome</label>
+            <input type="text" id="filtroNome" placeholder="Digite o nome" oninput="renderTabela()">
+          </div>
+          <div class="filter-group">
+            <label>Função</label>
+            <input type="text" id="filtroFuncao" placeholder="Digite a função" oninput="renderTabela()">
+          </div>
+          <div class="filter-group">
+            <label>Horário</label>
+            <input type="text" id="filtroHorario" placeholder="Digite o horário" oninput="renderTabela()">
+          </div>
+        </div>
+        
+        <div class="button-grid">
+          <button class="btn btn-success" onclick="gerarTxtDescanso()">📄 TXT Descanso</button>
+          <button class="btn btn-info" onclick="gerarTxtBH()">📄 TXT Banco Horas</button>
+          <button class="btn btn-warning" onclick="salvarPDF()">📑 Salvar PDF</button>
+          <button class="btn btn-primary" onclick="exportarExcel()">📊 Exportar Excel</button>
+        </div>
+        
+        <div class="legenda-container">
+          <div class="legenda-item">
+            <div class="legenda-box legenda-f">F</div>
+            <span>Folga</span>
+          </div>
+          <div class="legenda-item">
+            <div class="legenda-box legenda-fe">FE</div>
+            <span>Férias</span>
+          </div>
+          <div class="legenda-item">
+            <div class="legenda-box legenda-bh">BH</div>
+            <span>Banco de Horas</span>
+          </div>
+          <div class="legenda-item">
+            <div class="legenda-box legenda-alerta">⚠️</div>
+            <span>Abaixo do Mínimo</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="table-wrapper" id="tabelaEscala">
+          <p style="text-align: center; padding: 40px; color: var(--gray);">Carregue a planilha</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="loading" id="loading">
+    <div class="loading-content">
+      <div class="spinner"></div>
+      <h3>Processando...</h3>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+  <script>
+    let dadosEscala = [];
+    let periodoAtual = null;
+    let workbook = null;
+    let dadosSaldoBanco = null;
+    let dadosFerias = null;
+    let configEscala = {};
+    let configHorarios = {};
+
+    function addLog(msg, type = 'info') {
+      const log = document.getElementById('logContainer');
+      const entry = document.createElement('div');
+      entry.className = 'log-entry ' + type;
+      entry.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+      log.insertBefore(entry, log.firstChild);
+      while (log.children.length > 100) log.removeChild(log.lastChild);
+    }
+
+    function showLoading(show) {
+      document.getElementById('loading').classList.toggle('active', show);
+    }
+
+    function showView(view) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(view).classList.add('active');
+      event.target.classList.add('active');
+      if (view === 'escala' && dadosEscala.length > 0) renderTabela();
+    }
+
+    function excelDateToJS(serial) {
+      if (typeof serial === 'string') {
+        const parts = serial.split('/');
+        if (parts.length === 3) {
+          return new Date(parseInt(parts[2]), parseInt(parts[1]) - 1, parseInt(parts[0]));
+        }
+      }
+      if (typeof serial === 'number') {
+        const utcDays = Math.floor(serial - 25569);
+        const utcValue = utcDays * 86400;
+        const dateInfo = new Date(utcValue * 1000);
+        return new Date(dateInfo.getUTCFullYear(), dateInfo.getUTCMonth(), dateInfo.getUTCDate());
+      }
+      return new Date(serial);
+    }
+
+    function formatDateBR(date) {
+      return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`;
+    }
+
+    function adicionarLinhaEscala() {
+      const tbody = document.getElementById('configEscalaBody');
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><input type="text" placeholder="Ex: 6x1" class="escala-tipo"></td>
+        <td><input type="number" min="0" placeholder="5" class="escala-folgas"></td>
+        <td><span class="action-icon icon-delete" onclick="this.closest('tr').remove()">🗑️</span></td>
+      `;
+      tbody.appendChild(tr);
+    }
+
+    function adicionarLinhaHorario() {
+      const tbody = document.getElementById('configHorarioBody');
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><input type="text" placeholder="Ex: 07:00 - 13:00" class="horario-nome"></td>
+        <td><input type="number" min="0" placeholder="4" class="horario-desejado"></td>
+        <td><span class="action-icon icon-delete" onclick="this.closest('tr').remove()">🗑️</span></td>
+      `;
+      tbody.appendChild(tr);
+    }
+
+    function salvarConfiguracoes() {
+      configEscala = {};
+      configHorarios = {};
+      let countE = 0, countH = 0;
+      
+      document.querySelectorAll('#configEscalaBody tr').forEach(tr => {
+        const tipo = tr.querySelector('.escala-tipo').value.trim();
+        const folgas = parseInt(tr.querySelector('.escala-folgas').value) || 0;
+        if (tipo && folgas > 0) {
+          configEscala[tipo] = { qtdFolgas: folgas };
+          countE++;
+        }
+      });
+      
+      document.querySelectorAll('#configHorarioBody tr').forEach(tr => {
+        const hor = tr.querySelector('.horario-nome').value.trim();
+        const des = parseInt(tr.querySelector('.horario-desejado').value) || 0;
+        if (hor && des > 0) {
+          configHorarios[hor] = { desejado: des };
+          countH++;
+        }
+      });
+      
+      if (countE === 0) {
+        alert('Configure pelo menos uma escala!');
+        return false;
+      }
+      
+      addLog(`✅ ${countE} escala(s), ${countH} horário(s) salvos`, 'success');
+      alert(`Configurações salvas!\n\n${countE} escala(s)\n${countH} horário(s)`);
+      return true;
+    }
+
+    document.getElementById('fileInput').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      
+      showLoading(true);
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          workbook = XLSX.read(data, {type: 'array'});
+          
+          const sheetDados = XLSX.utils.sheet_to_json(workbook.Sheets['Dados'], {header: 1});
+          dadosFerias = XLSX.utils.sheet_to_json(workbook.Sheets['Ferias'], {header: 1});
+          dadosSaldoBanco = XLSX.utils.sheet_to_json(workbook.Sheets['Saldo Banco'], {header: 1});
+          
+          const dataIni = document.getElementById('configDataInicio').value;
+          const dataFim = document.getElementById('configDataFim').value;
+          const inicio = new Date(dataIni + 'T00:00:00');
+          const fim = new Date(dataFim + 'T00:00:00');
+          const dias = Math.round((fim - inicio) / (1000 * 60 * 60 * 24)) + 1;
+          
+          periodoAtual = {inicio, fim, dias};
+          dadosEscala = [];
+          
+          for (let i = 1; i < sheetDados.length; i++) {
+            const row = sheetDados[i];
+            if (!row[0]) continue;
+            
+            dadosEscala.push({
+              matricula: row[0],
+              nome: row[1] || '',
+              funcao: row[2] || '',
+              horario: row[3] || '',
+              tipo: row[4] || '',
+              uf: row[5] ? excelDateToJS(row[5]) : null,
+              dias: new Array(dias).fill(''),
+              ferias: false
+            });
+          }
+          
+          document.getElementById('fileName').textContent = '✓ ' + file.name;
+          showLoading(false);
+          addLog('✅ Planilha carregada: ' + dadosEscala.length + ' funcionários', 'success');
+          atualizarStats();
+        } catch (erro) {
+          addLog('❌ Erro: ' + erro.message, 'error');
+          showLoading(false);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    });
+
+    function atualizarStats() {
+      let pessoasFerias = 0, folgasMes = 0, pessoasBH = 0;
+      dadosEscala.forEach(f => {
+        if (f.ferias) pessoasFerias++;
+        let temBH = false;
+        f.dias.forEach(d => {
+          if (d === 'F') folgasMes++;
+          if (d === 'BH' && !temBH) { temBH = true; pessoasBH++; }
+        });
+      });
+      document.getElementById('totalPessoasFerias').textContent = pessoasFerias;
+      document.getElementById('totalFolgasMes').textContent = folgasMes;
+      document.getElementById('totalPessoasBH').textContent = pessoasBH;
+      document.getElementById('totalFunc').textContent = dadosEscala.length;
+    }
+
+    function lancarFerias() {
+      if (!workbook) { alert('❌ Carregue o Excel!'); return; }
+      addLog('🏖️ Lançando férias...', 'info');
+      showLoading(true);
+      setTimeout(() => {
+        try {
+          let count = 0;
+          dadosEscala.forEach(func => {
+            for (let i = 1; i < dadosFerias.length; i++) {
+              if (dadosFerias[i][0] == func.matricula) {
+                const ini = excelDateToJS(dadosFerias[i][1]);
+                const fim = excelDateToJS(dadosFerias[i][2]);
+                if (ini <= periodoAtual.fim && fim >= periodoAtual.inicio) {
+                  const dataIni = new Date(Math.max(ini.getTime(), periodoAtual.inicio.getTime()));
+                  const dataFim = new Date(Math.min(fim.getTime(), periodoAtual.fim.getTime()));
+                  const dIni = Math.round((dataIni - periodoAtual.inicio) / 86400000);
+                  const dFim = Math.round((dataFim - periodoAtual.inicio) / 86400000);
+                  for (let d = dIni; d <= dFim; d++) {
+                    if (d >= 0 && d < func.dias.length) func.dias[d] = 'FE';
+                  }
+                  func.ferias = true;
+                  count++;
+                  break;
+                }
+              }
+            }
+          });
+          showLoading(false);
+          addLog('✅ ' + count + ' funcionários em férias', 'success');
+          atualizarStats();
+          renderTabela();
+        } catch (e) {
+          showLoading(false);
+          addLog('❌ ' + e.message, 'error');
+        }
+      }, 100);
+    }
+
+    function lancarFolgas() {
+      if (!workbook || Object.keys(configEscala).length === 0) {
+        alert('❌ Configure e carregue o Excel!');
+        return;
+      }
+      addLog('📅 Lançando folgas...', 'info');
+      showLoading(true);
+      setTimeout(() => {
+        try {
+          let total = 0;
+          const lista = dadosEscala.map((f, idx) => ({
+            func: f, idx: idx, 
+            urg: f.uf ? Math.abs(Math.round((f.uf - periodoAtual.inicio) / 86400000)) : 999,
+            temDias: f.dias.some(d => d === '')
+          })).filter(item => item.temDias).sort((a, b) => a.urg - b.urg);
+          
+          lista.forEach((item) => {
+            const tipo = item.func.tipo.trim();
+            if (!configEscala[tipo]) return;
+            
+            if (tipo === '5x2') {
+              total += processar5x2(item.func, item.idx);
+            } else if (tipo === '12x36') {
+              total += processar12x36(item.func, item.idx);
+            } else {
+              total += processar6x1(item.func, item.idx);
+            }
+          });
+          
+          garantirDomingo();
+          
+          showLoading(false);
+          addLog('✅ ' + total + ' folgas lançadas', 'success');
+          atualizarStats();
+          renderTabela();
+        } catch (e) {
+          showLoading(false);
+          addLog('❌ ' + e.message, 'error');
+        }
+      }, 100);
+    }
+
+    function garantirDomingo() {
+      addLog('📅 Verificando domingos obrigatórios...', 'info');
+      let countAjustes = 0;
+      
+      dadosEscala.forEach((func, idx) => {
+        // Identifica todos os domingos do período
+        const domingos = [];
+        for (let d = 0; d < func.dias.length; d++) {
+          const data = new Date(periodoAtual.inicio);
+          data.setDate(data.getDate() + d);
+          if (data.getDay() === 0) { // Domingo
+            domingos.push(d);
+          }
+        }
+        
+        if (domingos.length === 0) return; // Sem domingos no período
+        
+        // Verifica se já tem algum domingo como F, FE ou BH
+        const temDomingoFolga = domingos.some(d => {
+          const conteudo = func.dias[d];
+          return conteudo === 'F' || conteudo === 'FE' || conteudo === 'BH';
+        });
+        
+        if (!temDomingoFolga) {
+          const tipo = func.tipo.trim();
+          const maxFolgas = configEscala[tipo] ? configEscala[tipo].qtdFolgas : 5;
+          const folgasAtuais = func.dias.filter(d => d === 'F').length;
+          
+          // Tenta adicionar folga em domingo (se não ultrapassar limite)
+          let adicionou = false;
+          if (folgasAtuais < maxFolgas) {
+            for (let d of domingos) {
+              if (func.dias[d] === '' && pode(idx, d)) {
+                // Valida se não quebra regras da escala
+                if (valida6Dias(func, d, 0, func.dias.length - 1)) {
+                  func.dias[d] = 'F';
+                  adicionou = true;
+                  countAjustes++;
+                  addLog(`  ✅ ${func.nome}: adicionou domingo dia ${d + 1}`, 'success');
+                  break;
+                }
+              }
+            }
+          }
+          
+          // Se não conseguiu adicionar, tenta TROCAR uma folga existente para domingo
+          if (!adicionou) {
+            for (let domingoIdx of domingos) {
+              if (func.dias[domingoIdx] === '' && pode(idx, domingoIdx)) {
+                // Procura uma folga em dia útil para trocar
+                for (let d = 0; d < func.dias.length; d++) {
+                  if (func.dias[d] === 'F') {
+                    const dataD = new Date(periodoAtual.inicio);
+                    dataD.setDate(dataD.getDate() + d);
+                    // Se não é domingo
+                    if (dataD.getDay() !== 0) {
+                      // Simula a troca
+                      func.dias[d] = '';
+                      if (valida6Dias(func, domingoIdx, 0, func.dias.length - 1)) {
+                        func.dias[domingoIdx] = 'F';
+                        countAjustes++;
+                        addLog(`  🔄 ${func.nome}: trocou folga do dia ${d + 1} para domingo ${domingoIdx + 1}`, 'warning');
+                        adicionou = true;
+                        break;
+                      } else {
+                        func.dias[d] = 'F'; // Desfaz se não validar
+                      }
+                    }
+                  }
+                }
+                if (adicionou) break;
+              }
+            }
+          }
+          
+          if (!adicionou) {
+            addLog(`  ⚠️ ${func.nome}: não foi possível garantir domingo (limite atingido ou restrições)`, 'warning');
+          }
+        }
+      });
+      
+      if (countAjustes > 0) {
+        addLog(`✅ ${countAjustes} ajuste(s) de domingo realizados`, 'success');
+      } else {
+        addLog('✅ Todos já possuem domingo de folga', 'success');
+      }
+    }
+
+    function processar6x1(func, idx) {
+      const tipo = func.tipo.trim();
+      const qtd = configEscala[tipo].qtdFolgas;
+      let lancadas = 0;
+      let pFE = -1, uFE = -1;
+      
+      for (let d = 0; d < func.dias.length; d++) {
+        if (func.dias[d] === 'FE') {
+          if (pFE === -1) pFE = d;
+          uFE = d;
+        }
+      }
+      
+      if (pFE !== -1) {
+        if (pFE > 0) {
+          const q = Math.floor(pFE / 7);
+          if (q > 0) lancadas += lancar6x1(func, idx, 0, pFE - 1, q, getDiasUF(func));
+        }
+        if (uFE + 1 < func.dias.length) {
+          const dias = func.dias.length - uFE - 1;
+          const q = Math.floor(dias / 7);
+          if (q > 0) lancadas += lancar6x1(func, idx, uFE + 1, func.dias.length - 1, q, 0);
+        }
+      } else {
+        lancadas = lancar6x1(func, idx, 0, func.dias.length - 1, qtd, getDiasUF(func));
+      }
+      return lancadas;
+    }
+
+    function lancar6x1(func, idx, ini, fim, qtd, diasUF) {
+      let total = 0, cons = diasUF;
+      
+      // Fase 1: Garante nunca 7+ dias
+      for (let d = ini; d <= fim; d++) {
+        const c = func.dias[d];
+        if (c !== '') {
+          cons = (c === 'F' || c === 'FE' || c === 'BH') ? 0 : cons + 1;
+          continue;
+        }
+        cons++;
+        if (cons >= 7) {
+          if (total < qtd && pode(idx, d)) {
+            func.dias[d] = 'F';
+            total++;
+            cons = 0;
+          } else {
+            for (let v = d - 1; v >= Math.max(ini, d - 2); v--) {
+              if (func.dias[v] === '' && pode(idx, v) && total < qtd) {
+                func.dias[v] = 'F';
+                total++;
+                cons = d - v;
+                break;
+              }
+            }
+          }
+        }
+      }
+      
+      // Fase 2: Distribui restantes SEM dobradinha (NUNCA ULTRAPASSAR qtd)
+      if (total < qtd) {
+        const livres = [];
+        for (let d = ini; d <= fim; d++) {
+          if (func.dias[d] === '' && pode(idx, d)) livres.push(d);
+        }
+        const intervalo = Math.max(1, Math.floor(livres.length / (qtd - total)));
+        let pos = 0;
+        while (total < qtd && pos < livres.length) {
+          const d = livres[pos];
+          if (validaSemDobra(func, d, ini, fim) && valida6Dias(func, d, ini, fim)) {
+            func.dias[d] = 'F';
+            total++;
+            pos += intervalo;
+          } else {
+            pos++;
+          }
+        }
+      }
+      
+      // Fase 3: NUNCA ULTRAPASSAR - Remove excesso
+      while (total > qtd) {
+        for (let d = fim; d >= ini && total > qtd; d--) {
+          if (func.dias[d] === 'F' && valida6Dias(func, d, ini, fim, true)) {
+            func.dias[d] = '';
+            total--;
+            break;
+          }
+        }
+      }
+      
+      return total;
+    }
+
+    function processar5x2(func, idx) {
+      const tipo = func.tipo.trim();
+      const qtd = configEscala[tipo].qtdFolgas;
+      let lancadas = 0;
+      let pFE = -1, uFE = -1;
+      
+      for (let d = 0; d < func.dias.length; d++) {
+        if (func.dias[d] === 'FE') {
+          if (pFE === -1) pFE = d;
+          uFE = d;
+        }
+      }
+      
+      if (pFE !== -1) {
+        if (pFE > 0) {
+          const diasAntes = pFE;
+          const q = Math.floor(diasAntes / 7) * 2;
+          if (q > 0) lancadas += lancar5x2(func, idx, 0, pFE - 1, q, getDiasUF(func));
+        }
+        if (uFE + 1 < func.dias.length) {
+          const diasDepois = func.dias.length - uFE - 1;
+          const q = Math.floor(diasDepois / 7) * 2;
+          if (q > 0) lancadas += lancar5x2(func, idx, uFE + 1, func.dias.length - 1, q, 0);
+        }
+      } else {
+        lancadas = lancar5x2(func, idx, 0, func.dias.length - 1, qtd, getDiasUF(func));
+      }
+      return lancadas;
+    }
+
+    function lancar5x2(func, idx, ini, fim, qtd, diasUF) {
+      let total = 0, cons = diasUF;
+      
+      // Fase 1: Garante nunca mais de 5 dias
+      for (let d = ini; d <= fim - 1; d++) {
+        const c = func.dias[d];
+        if (c !== '') {
+          cons = (c === 'F' || c === 'FE' || c === 'BH') ? 0 : cons + 1;
+          continue;
+        }
+        cons++;
+        
+        // 6º dia OBRIGATÓRIO: lança 2 folgas sequenciais
+        if (cons >= 6 && total + 2 <= qtd) {
+          if (func.dias[d] === '' && func.dias[d + 1] === '' && pode(idx, d) && pode(idx, d + 1)) {
+            func.dias[d] = 'F';
+            func.dias[d + 1] = 'F';
+            total += 2;
+            cons = 0;
+            d++; // Pula próximo dia
+            continue;
+          }
+          // Tenta retroativo
+          for (let v = d - 1; v >= Math.max(ini, d - 2); v--) {
+            if (func.dias[v] === '' && func.dias[v + 1] === '' && pode(idx, v) && pode(idx, v + 1)) {
+              func.dias[v] = 'F';
+              func.dias[v + 1] = 'F';
+              total += 2;
+              cons = d - v - 1;
+              break;
+            }
+          }
+        }
+      }
+      
+      // Fase 2: Completa folgas restantes (sempre em pares)
+      if (total < qtd) {
+        for (let d = ini; d <= fim - 1 && total + 2 <= qtd; d++) {
+          if (func.dias[d] === '' && func.dias[d + 1] === '' && pode(idx, d) && pode(idx, d + 1)) {
+            if (valida5Dias(func, d, ini, fim)) {
+              func.dias[d] = 'F';
+              func.dias[d + 1] = 'F';
+              total += 2;
+              d++;
+            }
+          }
+        }
+      }
+      
+      return total;
+    }
+
+    function valida5Dias(func, dia, ini, fim) {
+      const orig1 = func.dias[dia];
+      const orig2 = func.dias[dia + 1];
+      func.dias[dia] = 'F';
+      func.dias[dia + 1] = 'F';
+      
+      let max = 0, cons = 0;
+      for (let d = ini; d <= fim; d++) {
+        const c = func.dias[d];
+        if (c === '' || c === 'T') {
+          cons++;
+          max = Math.max(max, cons);
+        } else {
+          cons = 0;
+        }
+      }
+      
+      func.dias[dia] = orig1;
+      func.dias[dia + 1] = orig2;
+      return max <= 5;
+    }
+
+    function processar12x36(func, idx) {
+      let lancadas = 0;
+      let pFE = -1, uFE = -1;
+      
+      for (let d = 0; d < func.dias.length; d++) {
+        if (func.dias[d] === 'FE') {
+          if (pFE === -1) pFE = d;
+          uFE = d;
+        }
+      }
+      
+      const total = func.dias.length;
+      const meio = Math.floor(total / 2);
+      
+      if (pFE !== -1) {
+        const diasAntes = pFE;
+        if (diasAntes >= 15) {
+          lancadas += lancar12x36Quinzena(func, idx, 0, pFE - 1);
+        }
+        
+        const diasDepois = total - uFE - 1;
+        if (diasDepois >= 15) {
+          lancadas += lancar12x36Quinzena(func, idx, uFE + 1, total - 1);
+        }
+      } else {
+        lancadas += lancar12x36Quinzena(func, idx, 0, meio - 1);
+        lancadas += lancar12x36Quinzena(func, idx, meio, total - 1);
+      }
+      
+      return lancadas;
+    }
+
+    function lancar12x36Quinzena(func, idx, ini, fim) {
+      const meio = Math.floor((ini + fim) / 2);
+      const range = Math.floor((fim - ini) / 3);
+      
+      for (let d = meio - range; d <= meio + range; d++) {
+        if (d >= ini && d <= fim && func.dias[d] === '' && pode(idx, d)) {
+          if (valida6Dias(func, d, ini, fim)) {
+            func.dias[d] = 'F';
+            return 1;
+          }
+        }
+      }
+      return 0;
+    }
+
+    function getDiasUF(func) {
+      if (!func.uf) return 0;
+      const diaUF = Math.round((func.uf - periodoAtual.inicio) / 86400000);
+      return diaUF < 0 ? Math.abs(diaUF) : 0;
+    }
+
+    function validaSemDobra(func, dia, ini, fim) {
+      if (dia > ini && func.dias[dia - 1] === 'F') return false;
+      if (dia < fim && func.dias[dia + 1] === 'F') return false;
+      return true;
+    }
+
+    function valida6Dias(func, dia, ini, fim, remove = false) {
+      const orig = func.dias[dia];
+      func.dias[dia] = remove ? '' : 'F';
+      let max = 0, cons = 0;
+      for (let d = ini; d <= fim; d++) {
+        const c = func.dias[d];
+        if (c === '' || c === 'T') {
+          cons++;
+          max = Math.max(max, cons);
+        } else {
+          cons = 0;
+        }
+      }
+      func.dias[dia] = orig;
+      return max < 7;
+    }
+
+    function pode(idx, dia) {
+      if (!dadosEscala[idx] || dia < 0 || dia >= dadosEscala[idx].dias.length) return false;
+      const func = dadosEscala[idx];
+      if (func.dias[dia] !== '') return false;
+      const hor = func.horario;
+      if (!configHorarios[hor]) return true;
+      const min = configHorarios[hor].desejado;
+      let trab = 0;
+      dadosEscala.forEach((f, i) => {
+        if (f.horario !== hor || i === idx) return;
+        const c = f.dias[dia] || '';
+        if (c === '' || c === 'T') trab++;
+      });
+      return trab >= min;
+    }
+
+    function lancarBH() {
+      if (!workbook) { alert('❌ Carregue o Excel!'); return; }
+      addLog('⏰ Lançando BH...', 'info');
+      showLoading(true);
+      setTimeout(() => {
+        try {
+          let count = 0;
+          const dias = dadosEscala[0] ? dadosEscala[0].dias.length : 0;
+          for (let d = 0; d < dias; d++) {
+            Object.keys(configHorarios).forEach(h => {
+              const desejado = configHorarios[h].desejado;
+              let trabalhando = 0;
+              dadosEscala.forEach(f => {
+                if (f.horario === h && (f.dias[d] === '' || f.dias[d] === 'T')) trabalhando++;
+              });
+              if (trabalhando > desejado) {
+                const excesso = trabalhando - desejado;
+                const candidatos = [];
+                dadosEscala.forEach((f, idx) => {
+                  if (f.horario === h && (f.dias[d] === '' || f.dias[d] === 'T')) {
+                    const saldo = obterSaldo(f.matricula);
+                    if (saldo > 0) candidatos.push({func: f, idx: idx, saldo: saldo, dia: d});
+                  }
+                });
+                for (let i = candidatos.length - 1; i > 0; i--) {
+                  const j = Math.floor(Math.random() * (i + 1));
+                  [candidatos[i], candidatos[j]] = [candidatos[j], candidatos[i]];
+                }
+                let removidos = 0;
+                for (let c = 0; c < candidatos.length && removidos < excesso; c++) {
+                  const cand = candidatos[c];
+                  let temBHAdj = false;
+                  if (cand.dia > 0 && cand.func.dias[cand.dia - 1] === 'BH') temBHAdj = true;
+                  if (cand.dia < dias - 1 && cand.func.dias[cand.dia + 1] === 'BH') temBHAdj = true;
+                  if (!temBHAdj) {
+                    cand.func.dias[cand.dia] = 'BH';
+                    atualizarSaldo(cand.func.matricula, cand.saldo - 1);
+                    removidos++;
+                    count++;
+                  }
+                }
+                if (removidos < excesso) {
+                  addLog('⚠️ Dia ' + (d + 1) + ', ' + h + ': faltaram ' + (excesso - removidos) + ' BH', 'warning');
+                  dadosEscala.forEach(f => {
+                    if (f.horario === h && (f.dias[d] === '' || f.dias[d] === 'T')) {
+                      addLog('  Mat: ' + f.matricula + ' - ' + f.nome, 'info');
+                    }
+                  });
+                }
+              }
+            });
+          }
+          showLoading(false);
+          addLog('✅ ' + count + ' BH lançados', 'success');
+          atualizarStats();
+          renderTabela();
+        } catch (e) {
+          showLoading(false);
+          addLog('❌ ' + e.message, 'error');
+        }
+      }, 100);
+    }
+
+    function obterSaldo(mat) {
+      for (let i = 1; i < dadosSaldoBanco.length; i++) {
+        if (dadosSaldoBanco[i][0] == mat) return parseInt(dadosSaldoBanco[i][2]) || 0;
+      }
+      return 0;
+    }
+
+    function atualizarSaldo(mat, novo) {
+      for (let i = 1; i < dadosSaldoBanco.length; i++) {
+        if (dadosSaldoBanco[i][0] == mat) {
+          dadosSaldoBanco[i][2] = novo;
+          return;
+        }
+      }
+    }
+
+    function executarTudo() {
+      lancarFerias();
+      setTimeout(() => lancarFolgas(), 500);
+      setTimeout(() => lancarBH(), 1000);
+    }
+
+    function renderTabela() {
+      const el = document.getElementById('tabelaEscala');
+      if (!dadosEscala.length) {
+        el.innerHTML = '<p style="text-align:center;padding:40px;">Carregue a planilha</p>';
+        return;
+      }
+      
+      const filtroMat = document.getElementById('filtroMatricula').value.toLowerCase();
+      const filtroNome = document.getElementById('filtroNome').value.toLowerCase();
+      const filtroFunc = document.getElementById('filtroFuncao').value.toLowerCase();
+      const filtroHor = document.getElementById('filtroHorario').value.toLowerCase();
+      
+      const dadosFiltrados = dadosEscala.filter(f => {
+        return (!filtroMat || f.matricula.toString().includes(filtroMat)) &&
+               (!filtroNome || f.nome.toLowerCase().includes(filtroNome)) &&
+               (!filtroFunc || f.funcao.toLowerCase().includes(filtroFunc)) &&
+               (!filtroHor || f.horario.toLowerCase().includes(filtroHor));
+      });
+      
+      const dias = periodoAtual ? periodoAtual.dias : 30;
+      const porHor = {};
+      dadosFiltrados.forEach(f => {
+        const h = f.horario || 'Sem Horário';
+        if (!porHor[h]) porHor[h] = [];
+        porHor[h].push(f);
+      });
+      
+      let html = '<table><thead><tr>';
+      html += '<th>Mat</th><th>Nome</th><th>Função</th><th>Horário</th><th>Tipo</th><th>U.F</th>';
+      
+      const diasDaSemana = [];
+      for (let i = 0; i < dias; i++) {
+        const d = new Date(periodoAtual.inicio);
+        d.setDate(periodoAtual.inicio.getDate() + i);
+        const ds = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'][d.getDay()];
+        const isWE = d.getDay() === 0 || d.getDay() === 6;
+        diasDaSemana.push({isWeekend: isWE});
+        html += `<th class="${isWE ? 'day-weekend' : ''}">${ds}<br><strong>${d.getDate()}</strong></th>`;
+      }
+      html += '<th>F</th><th>BH</th><th>Trab</th></tr></thead><tbody>';
+      
+      Object.keys(porHor).sort().forEach(h => {
+        const funcs = porHor[h].sort((a, b) => a.nome.localeCompare(b.nome));
+        funcs.forEach(f => {
+          html += '<tr>';
+          html += `<td>${f.matricula}</td>`;
+          html += `<td style="text-align:left;padding-left:12px">${f.nome}</td>`;
+          html += `<td>${f.funcao}</td>`;
+          html += `<td style="font-size:0.85em">${f.horario}</td>`;
+          html += `<td>${f.tipo}</td>`;
+          html += `<td>${f.uf ? formatDateBR(f.uf) : '-'}</td>`;
+          
+          let trab = 0, totalF = 0, totalBH = 0;
+          for (let i = 0; i < dias; i++) {
+            const dia = i < f.dias.length ? f.dias[i] : '';
+            const isWE = diasDaSemana[i].isWeekend;
+            
+            if (dia === 'F') {
+              totalF++;
+              html += `<td class="folga ${isWE ? 'day-weekend' : ''}" contenteditable="true" data-mat="${f.matricula}" data-dia="${i}">F</td>`;
+            } else if (dia === 'BH') {
+              totalBH++;
+              html += `<td class="bh ${isWE ? 'day-weekend' : ''}" contenteditable="true" data-mat="${f.matricula}" data-dia="${i}">BH</td>`;
+            } else if (dia === 'FE') {
+              html += `<td class="ferias" contenteditable="true" data-mat="${f.matricula}" data-dia="${i}">FE</td>`;
+            } else {
+              html += `<td class="${isWE ? 'day-weekend' : ''}" contenteditable="true" data-mat="${f.matricula}" data-dia="${i}">${dia}</td>`;
+              trab++;
+            }
+          }
+          html += `<td class="col-total col-total-f">${totalF}</td>`;
+          html += `<td class="col-total col-total-bh">${totalBH}</td>`;
+          html += `<td class="col-total">${trab}</td>`;
+          html += '</tr>';
+        });
+        
+        html += '<tr class="total-row">';
+        html += `<td colspan="6">📊 ${h} (${funcs.length})</td>`;
+        for (let i = 0; i < dias; i++) {
+          let tot = 0;
+          funcs.forEach(f => {
+            if (i < f.dias.length && f.dias[i] !== 'F' && f.dias[i] !== 'BH' && f.dias[i] !== 'FE') tot++;
+          });
+          const des = configHorarios[h] ? configHorarios[h].desejado : 0;
+          if (des > 0 && tot < des) {
+            html += `<td style="color:var(--danger);font-weight:800">${tot} ⚠️</td>`;
+          } else {
+            html += `<td>${tot}</td>`;
+          }
+        }
+        html += '<td colspan="3"></td></tr>';
+      });
+      
+      html += '</tbody></table>';
+      el.innerHTML = html;
+      
+      // Event listener para edição
+      document.querySelectorAll('td[contenteditable="true"]').forEach(td => {
+        td.addEventListener('blur', function() {
+          const mat = this.getAttribute('data-mat');
+          const dia = parseInt(this.getAttribute('data-dia'));
+          const valor = this.textContent.trim().toUpperCase();
+          const func = dadosEscala.find(f => f.matricula == mat);
+          if (func) {
+            func.dias[dia] = valor;
+            atualizarStats();
+            renderTabela();
+          }
+        });
+      });
+    }
+
+    function gerarTxtDescanso() {
+      if (!dadosEscala.length) { alert('❌ Carregue a planilha!'); return; }
+      let txt = '';
+      dadosEscala.forEach(func => {
+        func.dias.forEach((dia, idx) => {
+          if (dia === 'F') {
+            const data = new Date(periodoAtual.inicio);
+            data.setDate(data.getDate() + idx);
+            const mat = String(func.matricula).padStart(7, '0');
+            const horParts = func.horario.split('-');
+            const hIni = horParts[0] ? horParts[0].trim() : '00:00';
+            const hFim = horParts[1] ? horParts[1].trim() : '23:59';
+            txt += `${mat};${formatDateBR(data)};${hIni};${hFim};1\n`;
+          }
+        });
+      });
+      const blob = new Blob([txt], {type: 'text/plain'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'descanso.txt';
+      a.click();
+      addLog('✅ TXT Descanso gerado', 'success');
+    }
+
+    function gerarTxtBH() {
+      if (!dadosEscala.length) { alert('❌ Carregue a planilha!'); return; }
+      let txt = '';
+      dadosEscala.forEach(func => {
+        func.dias.forEach((dia, idx) => {
+          if (dia === 'BH') {
+            const data = new Date(periodoAtual.inicio);
+            data.setDate(data.getDate() + idx);
+            const mat = String(func.matricula).padStart(7, '0');
+            const horParts = func.horario.split('-');
+            const hIni = horParts[0] ? horParts[0].trim() : '00:00';
+            const hFim = horParts[1] ? horParts[1].trim() : '23:59';
+            txt += `${mat};${formatDateBR(data)};${hIni};${hFim};2\n`;
+          }
+        });
+      });
+      const blob = new Blob([txt], {type: 'text/plain'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'banco_horas.txt';
+      a.click();
+      addLog('✅ TXT Banco Horas gerado', 'success');
+    }
+
+    function salvarPDF() {
+      if (!dadosEscala.length) { alert('❌ Carregue a planilha!'); return; }
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF('landscape', 'mm', 'a4');
+      
+      doc.setFontSize(16);
+      doc.text('Escala de Trabalho', 148, 15, {align: 'center'});
+      doc.setFontSize(10);
+      doc.text(`Período: ${formatDateBR(periodoAtual.inicio)} a ${formatDateBR(periodoAtual.fim)}`, 148, 22, {align: 'center'});
+      
+      const dias = periodoAtual.dias;
+      const headers = [['Mat', 'Nome', 'Função', 'Hor', 'Tipo', 'U.F']];
+      
+      for (let i = 0; i < dias; i++) {
+        const d = new Date(periodoAtual.inicio);
+        d.setDate(d.getDate() + i);
+        const ds = ['D','S','T','Q','Q','S','S'][d.getDay()];
+        headers[0].push(ds + d.getDate());
+      }
+      headers[0].push('F', 'BH', 'Trab');
+      
+      const rows = [];
+      dadosEscala.forEach(f => {
+        let totalF = 0, totalBH = 0, trab = 0;
+        const row = [
+          String(f.matricula),
+          f.nome.substring(0, 20),
+          f.funcao.substring(0, 10),
+          f.horario.substring(0, 8),
+          f.tipo,
+          f.uf ? formatDateBR(f.uf) : '-'
+        ];
+        
+        for (let i = 0; i < dias; i++) {
+          const dia = i < f.dias.length ? f.dias[i] : '';
+          if (dia === 'F') totalF++;
+          else if (dia === 'BH') totalBH++;
+          else if (dia !== 'FE') trab++;
+          row.push(dia || '');
+        }
+        
+        row.push(String(totalF), String(totalBH), String(trab));
+        rows.push(row);
+      });
+      
+      doc.autoTable({
+        head: headers,
+        body: rows,
+        startY: 30,
+        theme: 'grid',
+        styles: {fontSize: 5, cellPadding: 0.5, overflow: 'linebreak'},
+        headStyles: {fillColor: [99, 102, 241], textColor: 255, fontStyle: 'bold', fontSize: 5},
+        columnStyles: {},
+        didParseCell: function(data) {
+          const colIdx = data.column.index;
+          
+          if (data.section === 'body' && colIdx >= 6 + dias) {
+            data.cell.styles.fillColor = [220, 252, 231];
+            data.cell.styles.fontStyle = 'bold';
+          }
+          
+          if (data.section === 'body' && colIdx >= 6 && colIdx < 6 + dias) {
+            const diaIdx = colIdx - 6;
+            const d = new Date(periodoAtual.inicio);
+            d.setDate(d.getDate() + diaIdx);
+            const isWeekend = d.getDay() === 0 || d.getDay() === 6;
+            
+            if (isWeekend) {
+              data.cell.styles.fillColor = [120, 240, 177];
+            }
+            
+            if (data.cell.text[0] === 'FE') {
+              data.cell.styles.fillColor = [254, 243, 199];
+              data.cell.styles.textColor = [245, 158, 11];
+              data.cell.styles.fontStyle = 'bold';
+            } else if (data.cell.text[0] === 'F') {
+              data.cell.styles.textColor = [239, 68, 68];
+              data.cell.styles.fontStyle = 'bold';
+            } else if (data.cell.text[0] === 'BH') {
+              data.cell.styles.textColor = [6, 182, 212];
+              data.cell.styles.fontStyle = 'bold';
+            }
+          }
+        }
+      });
+      
+      doc.save('escala.pdf');
+      addLog('✅ PDF salvo', 'success');
+    }
+
+    function exportarExcel() {
+      if (!dadosEscala.length) { alert('❌ Carregue a planilha!'); return; }
+      
+      const dias = periodoAtual.dias;
+      const XLSX = window.XLSX;
+      const wb = XLSX.utils.book_new();
+      const ws_data = [['Matrícula', 'Nome', 'Função', 'Horário', 'Tipo', 'U.F']];
+      
+      for (let i = 0; i < dias; i++) {
+        const d = new Date(periodoAtual.inicio);
+        d.setDate(d.getDate() + i);
+        const ds = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'][d.getDay()];
+        ws_data[0].push(ds + ' ' + d.getDate());
+      }
+      ws_data[0].push('Total F', 'Total BH', 'Total Trabalho');
+      
+      dadosEscala.forEach(f => {
+        let totalF = 0, totalBH = 0, trab = 0;
+        const row = [f.matricula, f.nome, f.funcao, f.horario, f.tipo, f.uf ? formatDateBR(f.uf) : ''];
+        
+        for (let i = 0; i < dias; i++) {
+          const dia = i < f.dias.length ? f.dias[i] : '';
+          if (dia === 'F') totalF++;
+          else if (dia === 'BH') totalBH++;
+          else if (dia !== 'FE') trab++;
+          row.push(dia);
+        }
+        row.push(totalF, totalBH, trab);
+        ws_data.push(row);
+      });
+      
+      const ws = XLSX.utils.aoa_to_sheet(ws_data);
+      const colWidths = [{wch: 10}, {wch: 30}, {wch: 20}, {wch: 15}, {wch: 8}, {wch: 12}];
+      for (let i = 0; i < dias; i++) colWidths.push({wch: 6});
+      colWidths.push({wch: 8}, {wch: 8}, {wch: 12});
+      ws['!cols'] = colWidths;
+      
+      const range = XLSX.utils.decode_range(ws['!ref']);
+      for (let R = 0; R <= range.e.r; R++) {
+        for (let C = 0; C <= range.e.c; C++) {
+          const cellAddress = XLSX.utils.encode_cell({r: R, c: C});
+          if (!ws[cellAddress]) continue;
+          
+          if (R === 0) {
+            ws[cellAddress].s = {
+              fill: {fgColor: {rgb: "6366F1"}},
+              font: {bold: true, color: {rgb: "FFFFFF"}},
+              alignment: {horizontal: "center"}
+            };
+          }
+          
+          if (R > 0 && C >= 6 && C < 6 + dias) {
+            const diaIdx = C - 6;
+            const d = new Date(periodoAtual.inicio);
+            d.setDate(d.getDate() + diaIdx);
+            const isDomingo = d.getDay() === 0;
+            const isSabado = d.getDay() === 6;
+            
+            if (isDomingo) {
+              ws[cellAddress].s = {fill: {fgColor: {rgb: "22C55E"}}, font: {bold: true}};
+            } else if (isSabado) {
+              ws[cellAddress].s = {fill: {fgColor: {rgb: "4ADE80"}}};
+            }
+            
+            if (ws[cellAddress].v === 'FE') {
+              ws[cellAddress].s = {
+                fill: {fgColor: {rgb: "FEF3C7"}},
+                font: {bold: true, color: {rgb: "F59E0B"}}
+              };
+            } else if (ws[cellAddress].v === 'F') {
+              ws[cellAddress].s = {font: {bold: true, color: {rgb: "EF4444"}}};
+            } else if (ws[cellAddress].v === 'BH') {
+              ws[cellAddress].s = {font: {bold: true, color: {rgb: "06B6D4"}}};
+            }
+          }
+          
+          if (R > 0 && C >= 6 + dias) {
+            ws[cellAddress].s = {
+              fill: {fgColor: {rgb: C === 6 + dias ? "FECACA" : C === 7 + dias ? "CFFAFE" : "D1FAE5"}},
+              font: {bold: true},
+              alignment: {horizontal: "center"}
+            };
+          }
+        }
+      }
+      
+      XLSX.utils.book_append_sheet(wb, ws, 'Escala');
+      XLSX.writeFile(wb, 'escala_exportada.xlsx');
+      addLog('✅ Excel exportado', 'success');
+    }
+
+    window.onload = function() {
+      for (let i = 0; i < 3; i++) adicionarLinhaEscala();
+      for (let i = 0; i < 2; i++) adicionarLinhaHorario();
+      setTimeout(() => {
+        const escalas = document.querySelectorAll('.escala-tipo');
+        const folgasEscala = document.querySelectorAll('.escala-folgas');
+        if (escalas.length >= 3) {
+          escalas[0].value = '6x1';
+          folgasEscala[0].value = '5';
+          escalas[1].value = '5x2';
+          folgasEscala[1].value = '8';
+          escalas[2].value = '12x36';
+          folgasEscala[2].value = '2';
+        }
+      }, 100);
+      addLog('✅ Sistema pronto', 'success');
+    };
+  </script>
+</body>
+</html>
